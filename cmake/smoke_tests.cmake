@@ -89,11 +89,46 @@ if(BB_AARCH64_CC)
     COMMAND sh -c "\"$0\" \"$1\" | diff -u \"$2\" -"
             $<TARGET_FILE:bb_program_runner_arm64> ${CMAKE_BINARY_DIR}/guest/fp_selftest_arm64
             ${_fp_selftest_expected})
+
+  # Heavy-tier differential test for the newly lowered SIMD/FP instruction
+  # shapes (FRECPE/FRSQRTE .2S/.4S, pairwise FP32 FMAXP/FMINP/FMAXNMP/FMINNMP,
+  # MRS dczid_el0). The guest omits all MSR/MRS of FPCR/FPSR/NZCV so the heavy
+  # frontend actually translates the instruction under test. It is run with a
+  # forced gear-up threshold so the heavy tier is engaged, and compared to the
+  # interpreter-generated golden (the same guest under BERBERIS_MODE=interpret-only
+  # produces byte-identical output).
+  set(_newops_expected ${CMAKE_SOURCE_DIR}/tests/smoke/fp_selftest_newops_arm64.expected)
+  bb_guest_program_src(fp_selftest_newops_arm64 ${BB_AARCH64_CC}
+    ${CMAKE_SOURCE_DIR}/tests/smoke/fp_selftest_newops_arm64.c -march=armv8-a+crypto)
+  add_test(NAME smoke_arm64_fp_heavy_newops
+    COMMAND sh -c "env BERBERIS_TRANSLATION_MODE=two-gear BERBERIS_GEAR_THRESHOLD=1 BERBERIS_GEARUP_MIN_INSNS=1 \"$0\" \"$1\" | diff -u \"$2\" -"
+            $<TARGET_FILE:bb_program_runner_arm64> ${CMAKE_BINARY_DIR}/guest/fp_selftest_newops_arm64
+            ${_newops_expected})
   if(BB_QEMU_AARCH64)
     add_test(NAME smoke_arm64_fp_selftest_qemu
       COMMAND sh -c "\"$0\" \"$1\" | diff -u \"$2\" -"
               ${BB_QEMU_AARCH64} ${CMAKE_BINARY_DIR}/guest/fp_selftest_arm64 ${_fp_selftest_expected})
   endif()
+
+  # DC ZVA differential test. `dc zva, Xt` zeroes a 64-byte block; the heavy
+  # decoder used to NOP it, silently skipping the store. The fix routes it to
+  # the frontend bail so the region falls to lite. Run with a forced gear-up
+  # threshold so any heavy attempt is engaged, and compare against the golden
+  # produced by the interpreter (the bit-exact reference). A separate
+  # interpret-only run checks the golden itself is interpreter-generated.
+  # (qemu-user's DC ZVA block model differs from Linux here, so qemu is not
+  # used as the oracle for this instruction; see dczva_selftest_arm64.c.)
+  set(_dczva_expected ${CMAKE_SOURCE_DIR}/tests/smoke/dczva_selftest_arm64.expected)
+  bb_guest_program_src(dczva_selftest_arm64 ${BB_AARCH64_CC}
+    ${CMAKE_SOURCE_DIR}/tests/smoke/dczva_selftest_arm64.c -march=armv8-a)
+  add_test(NAME smoke_arm64_dczva_heavy
+    COMMAND sh -c "env BERBERIS_TRANSLATION_MODE=two-gear BERBERIS_GEAR_THRESHOLD=1 BERBERIS_GEARUP_MIN_INSNS=1 \"$0\" \"$1\" | diff -u \"$2\" -"
+            $<TARGET_FILE:bb_program_runner_arm64> ${CMAKE_BINARY_DIR}/guest/dczva_selftest_arm64
+            ${_dczva_expected})
+  add_test(NAME smoke_arm64_dczva_interp
+    COMMAND sh -c "env BERBERIS_TRANSLATION_MODE=interpret-only \"$0\" \"$1\" | diff -u \"$2\" -"
+            $<TARGET_FILE:bb_program_runner_arm64> ${CMAKE_BINARY_DIR}/guest/dczva_selftest_arm64
+            ${_dczva_expected})
 
   # M3 suite (tests/m3/): static glibc programs exercising threads, signals,
   # faults, memory mapping, futexes and file I/O. Each must print exactly its
