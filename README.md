@@ -1,3 +1,9 @@
+> **This is the Benthic Systems research fork** (`Benthic-Systems/serein`,
+> branch `digitalis-opt`), not upstream. Start with **[FORK.md](FORK.md)**
+> for what we changed and why, and [`docs/research/`](docs/research/README.md)
+> for the full Part 1.5 research archive (including the frozen A/B verdict:
+> GATE FAIL / NO-CLAIM). The upstream README follows below, untouched.
+
 # serein
 
 **Run Android apps that only contain ARM64 code on an x86-64 Android 11 emulator.**
