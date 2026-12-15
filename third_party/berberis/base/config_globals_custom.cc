@@ -55,6 +55,14 @@ std::string ToString(ConfigFlag flag) {
       return "local-experiment";
     case kPlatformCustomCPUCapability:
       return "platform-custom-cpu-capability";
+    case kDisableHeavyOptimizations:
+      return "disable-heavy-optimizations";
+    case kDeterministicTracing:
+      return "deterministic-tracing";
+    case kPrintIRsAsDot:
+      return "print-irs-as-dot";
+    case kDisableIrCheck:
+      return "disable-ir-check";
     case kNumConfigFlags:
       break;
   }

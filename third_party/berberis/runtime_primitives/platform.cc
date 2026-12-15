@@ -67,6 +67,7 @@ auto Init() {
   __cpuid_count(7, 0, eax, ebx, ecx, edx);
   platform_capabilities.kHasBMI = ebx & bit_BMI;
   platform_capabilities.kHasBMI2 = ebx & bit_BMI2;
+  platform_capabilities.kHasAVX2 = ebx & bit_AVX2;
   platform_capabilities.kHasPDEP = ebx & bit_BMI2 && use_pdep_if_present;
   platform_capabilities.kHasSHA = ebx & bit_SHA;
   platform_capabilities.kHasCustomCapability = IsConfigFlagSet(kPlatformCustomCPUCapability);

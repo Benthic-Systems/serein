@@ -64,6 +64,12 @@ enum ConfigFlag {
   kLocalExperiment,
   // A convenience flag which enables a custom platform capability.
   kPlatformCustomCPUCapability,
+  // Digitalis heavy-tier flags (additive; default off unless named in
+  // BERBERIS_FLAGS / ro.berberis.flags).
+  kDisableHeavyOptimizations,
+  kDeterministicTracing,
+  kPrintIRsAsDot,
+  kDisableIrCheck,
   kNumConfigFlags
 };
 

@@ -122,6 +122,11 @@ void EmitSyscall(x86_64::Assembler* as, GuestAddr pc) {
   EmitDirectDispatch(as, pc + 4, /*check_pending_signals=*/true);
 }
 
+void EmitInterpretInsn(x86_64::Assembler* as, GuestAddr pc) {
+  as->Movq(as->rax, pc);
+  as->Jmp32(kEntryInterpret);
+}
+
 void EmitDirectDispatch(x86_64::Assembler* as, GuestAddr pc, bool check_pending_signals) {
   // insn_addr is passed between regions in rax.
   as->Movq(as->rax, pc);

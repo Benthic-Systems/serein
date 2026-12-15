@@ -44,6 +44,7 @@ extern const struct PlatformCapabilities {
   bool kHasF16C;
   bool kHasFMA;
   bool kHasFMA4;
+  bool kHasAVX2;
   bool kHasLZCNT;
   bool kHasPDEP;
   bool kHasPOPCNT;
@@ -67,6 +68,7 @@ inline const bool& kHasCLMUL = kPlatformCapabilities.kHasCLMUL;
 inline const bool& kHasF16C = kPlatformCapabilities.kHasF16C;
 inline const bool& kHasFMA = kPlatformCapabilities.kHasFMA;
 inline const bool& kHasFMA4 = kPlatformCapabilities.kHasFMA4;
+inline const bool& kHasAVX2 = kPlatformCapabilities.kHasAVX2;
 inline const bool& kHasLZCNT = kPlatformCapabilities.kHasLZCNT;
 inline const bool& kHasPDEP = kPlatformCapabilities.kHasPDEP;
 inline const bool& kHasPOPCNT = kPlatformCapabilities.kHasPOPCNT;

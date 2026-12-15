@@ -20,6 +20,7 @@
 #include <array>
 #include <atomic>
 
+#include "berberis/base/config.h"
 #include "berberis/guest_state/guest_addr.h"
 #include "berberis/guest_state/guest_state_opaque.h"
 #include "native_bridge_support/arm64/guest_state/guest_state_cpu_state.h"
@@ -51,12 +52,27 @@ struct ThreadState {
 
   // Point to the guest thread memory start position.
   void* thread_state_storage;
+
+  // Scratch area for intrinsics emitted by the heavy optimizing tier
+  // (Digitalis). Appended at the end so existing member offsets are unchanged.
+  alignas(config::kScratchAreaAlign) uint8_t intrinsics_scratch_area[config::kScratchAreaSize];
 };
 
 inline constexpr unsigned kNumGuestRegs = std::size(CPUState{}.x);
 inline constexpr unsigned kNumGuestSimdRegs = std::size(CPUState{}.v);
 
 inline constexpr unsigned kGuestCacheLineSize = 64;
+
+// Mask selecting the four NZCV bits within cpu.flags (== 0xC101 on x86_64),
+// and ARM FCMP result encodings (upstream guest_state_arch.h; the Digitalis
+// heavy frontend uses these).
+inline constexpr uint16_t kFlagsNZCVMask =
+    static_cast<uint16_t>(CPUState::kFlagNegative | CPUState::kFlagZero | CPUState::kFlagCarry |
+                          CPUState::kFlagOverflow);
+inline constexpr uint16_t kFlagsFpGreater = CPUState::kFlagCarry;
+inline constexpr uint16_t kFlagsFpLess = CPUState::kFlagNegative;
+inline constexpr uint16_t kFlagsFpEqual = CPUState::kFlagZero | CPUState::kFlagCarry;
+inline constexpr uint16_t kFlagsFpUnordered = CPUState::kFlagCarry | CPUState::kFlagOverflow;
 }  // namespace berberis
 
 #endif  // BERBERIS_GUEST_STATE_GUEST_STATE_ARCH_H_

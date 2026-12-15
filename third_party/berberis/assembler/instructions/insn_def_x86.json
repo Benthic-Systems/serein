@@ -76,7 +76,7 @@
     {
       "encodings": {
         "Adcl": { "opcode": "11", "type": "reg_to_rm" },
-        "Sbbl": { "opcode": "19", "type": "reg_to_rm", "dependency_breaking": "true" }
+        "Sbbl": { "dependency_breaking": "true", "opcode": "19", "type": "reg_to_rm" }
       },
       "args": [
         { "class": "GeneralReg32/Mem32", "usage": "use_def" },
@@ -245,8 +245,8 @@
         "Btrl": { "opcodes": [ "0F", "B3" ], "type": "reg_to_rm" },
         "Btsl": { "opcodes": [ "0F", "AB" ], "type": "reg_to_rm" },
         "Orl": { "opcode": "09", "type": "reg_to_rm" },
-        "Subl": { "opcode": "29", "type": "reg_to_rm", "dependency_breaking": "true" },
-        "Xorl": { "opcode": "31", "type": "reg_to_rm", "dependency_breaking": "true" }
+        "Subl": { "dependency_breaking": "true", "opcode": "29", "type": "reg_to_rm" },
+        "Xorl": { "dependency_breaking": "true", "opcode": "31", "type": "reg_to_rm" }
       },
       "args": [
         { "class": "GeneralReg32/Mem32", "usage": "use_def" },
@@ -301,7 +301,6 @@
         "AddlImm8": { "opcodes": [ "83", "0" ] },
         "AndlImm8": { "opcodes": [ "83", "4" ] },
         "Btcl": { "opcodes": [ "0F", "BA", "7" ] },
-        "Btl": { "opcodes": [ "0F", "BA", "4" ] },
         "Btrl": { "opcodes": [ "0F", "BA", "6" ] },
         "Btsl": { "opcodes": [ "0F", "BA", "5" ] },
         "OrlImm8": { "opcodes": [ "83", "1" ] },
@@ -370,23 +369,24 @@
         "Paddusw": { "opcodes": [ "66", "0F", "DD" ] },
         "Paddw": { "opcodes": [ "66", "0F", "FD" ] },
         "Pand": { "opcodes": [ "66", "0F", "DB" ] },
-        "Pandn": { "opcodes": [ "66", "0F", "DF" ], "dependency_breaking": "true" },
+        "Pandn": { "dependency_breaking": "true", "opcodes": [ "66", "0F", "DF" ] },
         "Pavgb": { "opcodes": [ "66", "0F", "E0" ] },
         "Pavgw": { "opcodes": [ "66", "0F", "E3" ] },
         "Pclmulhqhqdq": { "feature": "CLMUL", "opcodes": [ "66", "0F", "3A", "44", "11" ] },
         "Pclmulhqlqdq": { "feature": "CLMUL", "opcodes": [ "66", "0F", "3A", "44", "01" ] },
         "Pclmullqhqdq": { "feature": "CLMUL", "opcodes": [ "66", "0F", "3A", "44", "10" ] },
         "Pclmullqlqdq": { "feature": "CLMUL", "opcodes": [ "66", "0F", "3A", "44", "00" ] },
-        "Pcmpeqb": { "opcodes": [ "66", "0F", "74" ], "dependency_breaking": "true" },
-        "Pcmpeqd": { "opcodes": [ "66", "0F", "76" ], "dependency_breaking": "true" },
-        "Pcmpeqq": { "feature": "SSE4_1", "opcodes": [ "66", "0F", "38", "29" ], "dependency_breaking": "true" },
-        "Pcmpeqw": { "opcodes": [ "66", "0F", "75" ], "dependency_breaking": "true" },
-        "Pcmpgtb": { "opcodes": [ "66", "0F", "64" ], "dependency_breaking": "true" },
-        "Pcmpgtd": { "opcodes": [ "66", "0F", "66" ], "dependency_breaking": "true" },
-        "Pcmpgtq": { "feature": "SSE4_2", "opcodes": [ "66", "0F", "38", "37" ], "dependency_breaking": "true" },
-        "Pcmpgtw": { "opcodes": [ "66", "0F", "65" ], "dependency_breaking": "true" },
+        "Pcmpeqb": { "dependency_breaking": "true", "opcodes": [ "66", "0F", "74" ] },
+        "Pcmpeqd": { "dependency_breaking": "true", "opcodes": [ "66", "0F", "76" ] },
+        "Pcmpeqq": { "dependency_breaking": "true", "feature": "SSE4_1", "opcodes": [ "66", "0F", "38", "29" ] },
+        "Pcmpeqw": { "dependency_breaking": "true", "opcodes": [ "66", "0F", "75" ] },
+        "Pcmpgtb": { "dependency_breaking": "true", "opcodes": [ "66", "0F", "64" ] },
+        "Pcmpgtd": { "dependency_breaking": "true", "opcodes": [ "66", "0F", "66" ] },
+        "Pcmpgtq": { "dependency_breaking": "true", "feature": "SSE4_2", "opcodes": [ "66", "0F", "38", "37" ] },
+        "Pcmpgtw": { "dependency_breaking": "true", "opcodes": [ "66", "0F", "65" ] },
         "Phaddd": { "feature": "SSSE3", "opcodes": [ "66", "0F", "38", "02" ] },
         "Phaddw": { "feature": "SSSE3", "opcodes": [ "66", "0F", "38", "01" ] },
+        "Pmaddwd": { "opcodes": [ "66", "0F", "F5" ] },
         "Pmaxsb": { "feature": "SSE4_1", "opcodes": [ "66", "0F", "38", "3C" ] },
         "Pmaxsd": { "feature": "SSE4_1", "opcodes": [ "66", "0F", "38", "3D" ] },
         "Pmaxsw": { "opcodes": [ "66", "0F", "EE" ] },
@@ -399,6 +399,7 @@
         "Pminub": { "opcodes": [ "66", "0F", "DA" ] },
         "Pminud": { "feature": "SSE4_1", "opcodes": [ "66", "0F", "38", "3B" ] },
         "Pminuw": { "feature": "SSE4_1", "opcodes": [ "66", "0F", "38", "3A" ] },
+        "Pmuldq": { "feature": "SSE4_1", "opcodes": [ "66", "0F", "38", "28" ] },
         "Pmulhrsw": { "feature": "SSSE3", "opcodes": [ "66", "0F", "38", "0B" ] },
         "Pmulhw": { "opcodes": [ "66", "0F", "E5" ] },
         "Pmulld": { "feature": "SSE4_1", "opcodes": [ "66", "0F", "38", "40" ] },
@@ -415,14 +416,14 @@
         "Psrld": { "opcodes": [ "66", "0F", "D2" ] },
         "Psrlq": { "opcodes": [ "66", "0F", "D3" ] },
         "Psrlw": { "opcodes": [ "66", "0F", "D1" ] },
-        "Psubb": { "opcodes": [ "66", "0F", "F8" ], "dependency_breaking": "true" },
-        "Psubd": { "opcodes": [ "66", "0F", "FA" ], "dependency_breaking": "true" },
-        "Psubq": { "opcodes": [ "66", "0F", "FB" ], "dependency_breaking": "true" },
+        "Psubb": { "dependency_breaking": "true", "opcodes": [ "66", "0F", "F8" ] },
+        "Psubd": { "dependency_breaking": "true", "opcodes": [ "66", "0F", "FA" ] },
+        "Psubq": { "dependency_breaking": "true", "opcodes": [ "66", "0F", "FB" ] },
         "Psubsb": { "opcodes": [ "66", "0F", "E8" ] },
         "Psubsw": { "opcodes": [ "66", "0F", "E9" ] },
         "Psubusb": { "opcodes": [ "66", "0F", "D8" ] },
         "Psubusw": { "opcodes": [ "66", "0F", "D9" ] },
-        "Psubw": { "opcodes": [ "66", "0F", "F9" ], "dependency_breaking": "true" },
+        "Psubw": { "dependency_breaking": "true", "opcodes": [ "66", "0F", "F9" ] },
         "Punpckhbw": { "opcodes": [ "66", "0F", "68" ] },
         "Punpckhdq": { "opcodes": [ "66", "0F", "6A" ] },
         "Punpckhqdq": { "opcodes": [ "66", "0F", "6D" ] },
@@ -431,20 +432,32 @@
         "Punpckldq": { "opcodes": [ "66", "0F", "62" ] },
         "Punpcklqdq": { "opcodes": [ "66", "0F", "6C" ] },
         "Punpcklwd": { "opcodes": [ "66", "0F", "61" ] },
-        "Pxor": { "opcodes": [ "66", "0F", "EF" ], "dependency_breaking": "true" },
-        "Rsqrtps": { "opcodes": [ "0F", "52" ] },
+        "Pxor": { "dependency_breaking": "true", "opcodes": [ "66", "0F", "EF" ] },
         "Subpd": { "opcodes": [ "66", "0F", "5C" ] },
         "Subps": { "opcodes": [ "0F", "5C" ] },
         "Unpckhpd": { "opcodes": [ "66", "0F", "15" ] },
         "Unpckhps": { "opcodes": [ "0F", "15" ] },
         "Unpcklpd": { "opcodes": [ "66", "0F", "14" ] },
         "Unpcklps": { "opcodes": [ "0F", "14" ] },
-        "Vrsqrtps": { "feature": "AVX", "opcodes": [ "C4", "01", "00", "52" ] },
-        "Xorpd": { "opcodes": [ "66", "0F", "57" ], "dependency_breaking": "true" },
-        "Xorps": { "opcodes": [ "0F", "57" ], "dependency_breaking": "true" }
+        "Xorpd": { "dependency_breaking": "true", "opcodes": [ "66", "0F", "57" ] },
+        "Xorps": { "dependency_breaking": "true", "opcodes": [ "0F", "57" ] }
       },
       "args": [
         { "class": "VecReg128", "usage": "use_def" },
+        { "class": "VecReg128/VecMem128", "usage": "use" }
+      ]
+    },
+    {
+      "encodings": {
+        "Rsqrtps": { "opcodes": [ "0F", "52" ] },
+        "Sqrtpd": { "opcodes": [ "66", "0F", "51" ] },
+        "Sqrtps": { "opcodes": [ "0F", "51" ] },
+        "Vrsqrtps": { "feature": "AVX", "opcodes": [ "C4", "01", "00", "52" ] },
+        "Vsqrtpd": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "51" ] },
+        "Vsqrtps": { "feature": "AVX", "opcodes": [ "C4", "01", "00", "51" ] }
+      },
+      "args": [
+        { "class": "VecReg128", "usage": "def" },
         { "class": "VecReg128/VecMem128", "usage": "use" }
       ]
     },
@@ -568,7 +581,7 @@
     },
     {
       "encodings": {
-        "Aesimc": { "feature": "AES", "opcodes": [ "66", "0F", "38", "DB" ] },
+        "Movddup": { "feature": "SSE3", "opcodes": [ "F2", "0F", "12" ] },
         "Movq": { "opcodes": [ "F3", "0F", "7E" ] },
         "Pmovsxbw": { "feature": "SSE4_1", "opcodes": [ "66", "0F", "38", "20" ] },
         "Pmovsxdq": { "feature": "SSE4_1", "opcodes": [ "66", "0F", "38", "25" ] },
@@ -576,7 +589,6 @@
         "Pmovzxbw": { "feature": "SSE4_1", "opcodes": [ "66", "0F", "38", "30" ] },
         "Pmovzxdq": { "feature": "SSE4_1", "opcodes": [ "66", "0F", "38", "35" ] },
         "Pmovzxwd": { "feature": "SSE4_1", "opcodes": [ "66", "0F", "38", "33" ] },
-        "Vaesimc": { "feature": "AESAVX", "opcodes": [ "C4", "02", "01", "DB" ] },
         "Vmovq": { "feature": "AVX", "opcodes": [ "C4", "01", "02", "7E" ] }
       },
       "args": [
@@ -584,6 +596,16 @@
         { "class": "XmmReg/VecMem64", "usage": "use" }
       ],
       "comment": "Upper bits are zero-filled for Movq/Vmovq"
+    },
+    {
+      "encodings": {
+        "Aesimc": { "feature": "AES", "opcodes": [ "66", "0F", "38", "DB" ] },
+        "Vaesimc": { "feature": "AESAVX", "opcodes": [ "C4", "02", "01", "DB" ] }
+      },
+      "args": [
+        { "class": "XmmReg", "usage": "def" },
+        { "class": "XmmReg/VecMem128", "usage": "use" }
+      ]
     },
     {
       "encodings": {
@@ -647,6 +669,36 @@
       ]
     },
     {
+      "comment": "CRC32C (Castagnoli) — accumulator in r32, data in r/m8.",
+      "encodings": {
+        "Crc32cb": { "feature": "SSE4_2", "opcodes": [ "F2", "0F", "38", "F0" ], "mnemo": "CRC32B" }
+      },
+      "args": [
+        { "class": "GeneralReg32", "usage": "use_def" },
+        { "class": "GeneralReg8/Mem8", "usage": "use" }
+      ]
+    },
+    {
+      "comment": "CRC32C — accumulator in r32, data in r/m16.",
+      "encodings": {
+        "Crc32ch": { "feature": "SSE4_2", "opcodes": [ "66", "F2", "0F", "38", "F1" ], "mnemo": "CRC32W" }
+      },
+      "args": [
+        { "class": "GeneralReg32", "usage": "use_def" },
+        { "class": "GeneralReg16/Mem16", "usage": "use" }
+      ]
+    },
+    {
+      "comment": "CRC32C — accumulator in r32, data in r/m32.",
+      "encodings": {
+        "Crc32cw": { "feature": "SSE4_2", "opcodes": [ "F2", "0F", "38", "F1" ], "mnemo": "CRC32L" }
+      },
+      "args": [
+        { "class": "GeneralReg32", "usage": "use_def" },
+        { "class": "GeneralReg32/Mem32", "usage": "use" }
+      ]
+    },
+    {
       "encodings": {
         "Bsfw": { "opcodes": [ "66", "0F", "BC" ] },
         "Bsrw": { "opcodes": [ "66", "0F", "BD" ] },
@@ -671,12 +723,23 @@
     {
       "encodings": {
         "Btl": { "opcodes": [ "0F", "A3" ], "type": "reg_to_rm" },
-        "Cmpl": { "opcode": "39", "type": "reg_to_rm", "dependency_breaking": "true" },
+        "Cmpl": { "dependency_breaking": "true", "opcode": "39", "type": "reg_to_rm" },
         "Testl": { "opcode": "85", "type": "reg_to_rm" }
       },
       "args": [
         { "class": "GeneralReg32/Mem32", "usage": "use" },
         { "class": "GeneralReg32", "usage": "use" },
+        { "class": "FLAGS", "usage": "def" }
+      ]
+    },
+    {
+      "encodings": {
+        "Btl": { "opcodes": [ "0F", "BA", "4" ] },
+        "CmplImm8": { "opcodes": [ "83", "7" ] }
+      },
+      "args": [
+        { "class": "GeneralReg32/Mem32", "usage": "use" },
+        { "class": "Imm8" },
         { "class": "FLAGS", "usage": "def" }
       ]
     },
@@ -689,6 +752,17 @@
       "args": [
         { "class": "GeneralReg16/Mem16", "usage": "use" },
         { "class": "GeneralReg16", "usage": "use" },
+        { "class": "FLAGS", "usage": "def" }
+      ]
+    },
+    {
+      "encodings": {
+        "Btw": { "opcodes": [ "66", "0F", "BA", "4" ] },
+        "CmpwImm8": { "opcodes": [ "66", "83", "7" ] }
+      },
+      "args": [
+        { "class": "GeneralReg16/Mem16", "usage": "use" },
+        { "class": "Imm8" },
         { "class": "FLAGS", "usage": "def" }
       ]
     },
@@ -863,16 +937,6 @@
     },
     {
       "encodings": {
-        "CmplImm8": { "opcodes": [ "83", "7" ] }
-      },
-      "args": [
-        { "class": "GeneralReg32/Mem32", "usage": "use" },
-        { "class": "Imm8" },
-        { "class": "FLAGS", "usage": "def" }
-      ]
-    },
-    {
-      "encodings": {
         "Cmpw": { "opcodes": [ "66", "81", "7" ] },
         "Testw": { "opcodes": [ "66", "F7", "0" ] }
       },
@@ -900,16 +964,6 @@
       "args": [
         { "class": "AX", "usage": "use" },
         { "class": "Imm16" },
-        { "class": "FLAGS", "usage": "def" }
-      ]
-    },
-    {
-      "encodings": {
-        "CmpwImm8": { "opcodes": [ "66", "83", "7" ] }
-      },
-      "args": [
-        { "class": "GeneralReg16/Mem16", "usage": "use" },
-        { "class": "Imm8" },
         { "class": "FLAGS", "usage": "def" }
       ]
     },
@@ -1889,7 +1943,7 @@
         "Vmovlps": { "feature": "AVX", "opcodes": [ "C4", "01", "00", "13" ] }
       },
       "args": [
-        { "class": "VecMem64", "usage": "use_def" },
+        { "class": "VecMem64", "usage": "def" },
         { "class": "XmmReg", "usage": "use" }
       ]
     },
@@ -2445,7 +2499,7 @@
         "Shrxl": { "feature": "BMI2", "opcodes": [ "C4", "02", "03", "F7" ] }
       },
       "args": [
-        { "class": "GeneralReg32", "usage": "use_def" },
+        { "class": "GeneralReg32", "usage": "def" },
         { "class": "GeneralReg32/Mem32", "usage": "use" },
         { "class": "GeneralReg32", "usage": "use" }
       ]
@@ -2582,21 +2636,54 @@
         "Vpaddusw": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "DD" ], "type": "optimizable_using_commutation" },
         "Vpaddw": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "FD" ], "type": "optimizable_using_commutation" },
         "Vpand": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "DB" ], "type": "optimizable_using_commutation" },
-        "Vpandn": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "DF" ], "type": "vex_rm_to_reg", "dependency_breaking": "true" },
+        "Vpandn": {
+          "dependency_breaking": "true",
+          "feature": "AVX",
+          "opcodes": [ "C4", "01", "01", "DF" ],
+          "type": "vex_rm_to_reg"
+        },
         "Vpavgb": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "E0" ], "type": "optimizable_using_commutation" },
         "Vpavgw": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "E3" ], "type": "optimizable_using_commutation" },
         "Vpclmulhqhqdq": { "feature": "CLMULAVX", "opcodes": [ "C4", "03", "01", "44", "11" ], "type": "vex_rm_to_reg" },
         "Vpclmulhqlqdq": { "feature": "CLMULAVX", "opcodes": [ "C4", "03", "01", "44", "01" ], "type": "vex_rm_to_reg" },
         "Vpclmullqhqdq": { "feature": "CLMULAVX", "opcodes": [ "C4", "03", "01", "44", "10" ], "type": "vex_rm_to_reg" },
         "Vpclmullqlqdq": { "feature": "CLMULAVX", "opcodes": [ "C4", "03", "01", "44", "00" ], "type": "vex_rm_to_reg" },
-        "Vpcmpeqb": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "74" ], "type": "optimizable_using_commutation", "dependency_breaking": "true" },
-        "Vpcmpeqd": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "76" ], "type": "optimizable_using_commutation", "dependency_breaking": "true" },
-        "Vpcmpeqq": { "feature": "AVX", "opcodes": [ "C4", "02", "01", "29" ], "type": "vex_rm_to_reg", "dependency_breaking": "true" },
-        "Vpcmpeqw": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "75" ], "type": "optimizable_using_commutation", "dependency_breaking": "true" },
-        "Vpcmpgtb": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "64" ], "type": "vex_rm_to_reg", "dependency_breaking": "true" },
-        "Vpcmpgtd": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "66" ], "type": "vex_rm_to_reg", "dependency_breaking": "true" },
-        "Vpcmpgtq": { "feature": "AVX", "opcodes": [ "C4", "02", "01", "37" ], "type": "vex_rm_to_reg", "dependency_breaking": "true" },
-        "Vpcmpgtw": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "65" ], "type": "vex_rm_to_reg", "dependency_breaking": "true" },
+        "Vpcmpeqb": { "dependency_breaking": "true", "feature": "AVX", "opcodes": [ "C4", "01", "01", "74" ], "type": "optimizable_using_commutation" },
+        "Vpcmpeqd": { "dependency_breaking": "true", "feature": "AVX", "opcodes": [ "C4", "01", "01", "76" ], "type": "optimizable_using_commutation" },
+        "Vpcmpeqq": {
+          "dependency_breaking": "true",
+          "feature": "AVX",
+          "opcodes": [ "C4", "02", "01", "29" ],
+          "type": "vex_rm_to_reg"
+        },
+        "Vpcmpeqw": { "dependency_breaking": "true", "feature": "AVX", "opcodes": [ "C4", "01", "01", "75" ], "type": "optimizable_using_commutation" },
+        "Vpcmpgtb": {
+          "dependency_breaking": "true",
+          "feature": "AVX",
+          "opcodes": [ "C4", "01", "01", "64" ],
+          "type": "vex_rm_to_reg"
+        },
+        "Vpcmpgtd": {
+          "dependency_breaking": "true",
+          "feature": "AVX",
+          "opcodes": [ "C4", "01", "01", "66" ],
+          "type": "vex_rm_to_reg"
+        },
+        "Vpcmpgtq": {
+          "dependency_breaking": "true",
+          "feature": "AVX",
+          "opcodes": [ "C4", "02", "01", "37" ],
+          "type": "vex_rm_to_reg"
+        },
+        "Vpcmpgtw": {
+          "dependency_breaking": "true",
+          "feature": "AVX",
+          "opcodes": [ "C4", "01", "01", "65" ],
+          "type": "vex_rm_to_reg"
+        },
+        "Vphaddd": { "feature": "AVX", "opcodes": [ "C4", "02", "01", "02" ], "type": "vex_rm_to_reg" },
+        "Vphaddw": { "feature": "AVX", "opcodes": [ "C4", "02", "01", "01" ], "type": "vex_rm_to_reg" },
+        "Vpmaddwd": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "F5" ], "type": "optimizable_using_commutation" },
         "Vpmaxsb": { "feature": "AVX", "opcodes": [ "C4", "02", "01", "3C" ], "type": "vex_rm_to_reg" },
         "Vpmaxsd": { "feature": "AVX", "opcodes": [ "C4", "02", "01", "3D" ], "type": "vex_rm_to_reg" },
         "Vpmaxsw": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "EE" ], "type": "optimizable_using_commutation" },
@@ -2609,6 +2696,7 @@
         "Vpminub": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "DA" ], "type": "optimizable_using_commutation" },
         "Vpminud": { "feature": "AVX", "opcodes": [ "C4", "02", "01", "3B" ], "type": "vex_rm_to_reg" },
         "Vpminuw": { "feature": "AVX", "opcodes": [ "C4", "02", "01", "3A" ], "type": "vex_rm_to_reg" },
+        "Vpmuldq": { "feature": "AVX", "opcodes": [ "C4", "02", "01", "28" ], "type": "vex_rm_to_reg" },
         "Vpmulhrsw": { "feature": "AVX", "opcodes": [ "C4", "02", "01", "0B" ], "type": "vex_rm_to_reg" },
         "Vpmulhw": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "E5" ], "type": "optimizable_using_commutation" },
         "Vpmulld": { "feature": "AVX", "opcodes": [ "C4", "02", "01", "40" ], "type": "vex_rm_to_reg" },
@@ -2617,22 +2705,48 @@
         "Vpor": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "EB" ], "type": "optimizable_using_commutation" },
         "Vpsadbw": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "F6" ], "type": "optimizable_using_commutation" },
         "Vpshufb": { "feature": "AVX", "opcodes": [ "C4", "02", "01", "00" ], "type": "vex_rm_to_reg" },
+        "Vpsignb": { "feature": "AVX", "opcodes": [ "C4", "02", "01", "08" ], "type": "vex_rm_to_reg" },
         "Vpslld": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "F2" ], "type": "vex_rm_to_reg" },
         "Vpsllq": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "F3" ], "type": "vex_rm_to_reg" },
+	"Vpsllvd": { "feature": "AVX2", "opcodes": [ "C4", "02", "01", "47" ], "type": "vex_rm_to_reg" },
+	"Vpsllvq": { "feature": "AVX2", "opcodes": [ "C4", "02", "81", "47" ], "type": "vex_rm_to_reg" },
         "Vpsllw": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "F1" ], "type": "vex_rm_to_reg" },
         "Vpsrad": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "E2" ], "type": "vex_rm_to_reg" },
+        "Vpsravd": { "feature": "AVX", "opcodes": [ "C4", "02", "01", "46" ], "type": "vex_rm_to_reg" },
+        "Vpsrlvd": { "feature": "AVX", "opcodes": [ "C4", "02", "01", "45" ], "type": "vex_rm_to_reg" },
+        "Vpsrlvq": { "feature": "AVX", "opcodes": [ "C4", "02", "81", "45" ], "type": "vex_rm_to_reg" },
         "Vpsraw": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "E1" ], "type": "vex_rm_to_reg" },
         "Vpsrld": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "D2" ], "type": "vex_rm_to_reg" },
         "Vpsrlq": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "D3" ], "type": "vex_rm_to_reg" },
         "Vpsrlw": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "D1" ], "type": "vex_rm_to_reg" },
-        "Vpsubb": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "F8" ], "type": "vex_rm_to_reg", "dependency_breaking": "true" },
-        "Vpsubd": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "FA" ], "type": "vex_rm_to_reg", "dependency_breaking": "true" },
-        "Vpsubq": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "FB" ], "type": "vex_rm_to_reg", "dependency_breaking": "true" },
+        "Vpsubb": {
+          "dependency_breaking": "true",
+          "feature": "AVX",
+          "opcodes": [ "C4", "01", "01", "F8" ],
+          "type": "vex_rm_to_reg"
+        },
+        "Vpsubd": {
+          "dependency_breaking": "true",
+          "feature": "AVX",
+          "opcodes": [ "C4", "01", "01", "FA" ],
+          "type": "vex_rm_to_reg"
+        },
+        "Vpsubq": {
+          "dependency_breaking": "true",
+          "feature": "AVX",
+          "opcodes": [ "C4", "01", "01", "FB" ],
+          "type": "vex_rm_to_reg"
+        },
         "Vpsubsb": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "E8" ], "type": "vex_rm_to_reg" },
         "Vpsubsw": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "E9" ], "type": "vex_rm_to_reg" },
         "Vpsubusb": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "D8" ], "type": "vex_rm_to_reg" },
         "Vpsubusw": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "D9" ], "type": "vex_rm_to_reg" },
-        "Vpsubw": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "F9" ], "type": "vex_rm_to_reg", "dependency_breaking": "true" },
+        "Vpsubw": {
+          "dependency_breaking": "true",
+          "feature": "AVX",
+          "opcodes": [ "C4", "01", "01", "F9" ],
+          "type": "vex_rm_to_reg"
+        },
         "Vpunpckhbw": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "68" ], "type": "vex_rm_to_reg" },
         "Vpunpckhdq": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "6A" ], "type": "vex_rm_to_reg" },
         "Vpunpckhqdq": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "6D" ], "type": "vex_rm_to_reg" },
@@ -2641,15 +2755,15 @@
         "Vpunpckldq": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "62" ], "type": "vex_rm_to_reg" },
         "Vpunpcklqdq": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "6C" ], "type": "vex_rm_to_reg" },
         "Vpunpcklwd": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "61" ], "type": "vex_rm_to_reg" },
-        "Vpxor": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "EF" ], "type": "optimizable_using_commutation", "dependency_breaking": "true" },
+        "Vpxor": { "dependency_breaking": "true", "feature": "AVX", "opcodes": [ "C4", "01", "01", "EF" ], "type": "optimizable_using_commutation" },
         "Vsubpd": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "5C" ], "type": "vex_rm_to_reg" },
         "Vsubps": { "feature": "AVX", "opcodes": [ "C4", "01", "00", "5C" ], "type": "vex_rm_to_reg" },
         "Vunpckhpd": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "15" ], "type": "vex_rm_to_reg" },
         "Vunpckhps": { "feature": "AVX", "opcodes": [ "C4", "01", "00", "15" ], "type": "vex_rm_to_reg" },
         "Vunpcklpd": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "14" ], "type": "vex_rm_to_reg" },
         "Vunpcklps": { "feature": "AVX", "opcodes": [ "C4", "01", "00", "14" ], "type": "vex_rm_to_reg" },
-        "Vxorpd": { "feature": "AVX", "opcodes": [ "C4", "01", "01", "57" ], "type": "optimizable_using_commutation", "dependency_breaking": "true" },
-        "Vxorps": { "feature": "AVX", "opcodes": [ "C4", "01", "00", "57" ], "type": "optimizable_using_commutation", "dependency_breaking": "true" }
+        "Vxorpd": { "dependency_breaking": "true", "feature": "AVX", "opcodes": [ "C4", "01", "01", "57" ], "type": "optimizable_using_commutation" },
+        "Vxorps": { "dependency_breaking": "true", "feature": "AVX", "opcodes": [ "C4", "01", "00", "57" ], "type": "optimizable_using_commutation" }
       },
       "args": [
         { "class": "VecReg128", "usage": "def" },
@@ -2819,8 +2933,8 @@
     },
     {
       "encodings": {
-        "Vblendvps": { "feature": "AVX", "opcodes": [ "C4", "03", "01", "4A" ], "type": "vex_rm_imm_to_reg" },
-        "Vblendvpd": { "feature": "AVX", "opcodes": [ "C4", "03", "01", "4B" ], "type": "vex_rm_imm_to_reg" }
+        "Vblendvpd": { "feature": "AVX", "opcodes": [ "C4", "03", "01", "4B" ], "type": "vex_rm_imm_to_reg" },
+        "Vblendvps": { "feature": "AVX", "opcodes": [ "C4", "03", "01", "4A" ], "type": "vex_rm_imm_to_reg" }
       },
       "args": [
         { "class": "XmmReg", "usage": "use_def" },
@@ -2831,14 +2945,36 @@
     },
     {
       "encodings": {
-        "Vblendvps": { "feature": "AVX", "opcodes": [ "C4", "03", "05", "4A" ], "type": "vex_rm_imm_to_reg" },
-        "Vblendvpd": { "feature": "AVX", "opcodes": [ "C4", "03", "05", "4B" ], "type": "vex_rm_imm_to_reg" }
+        "Vblendvpd": { "feature": "AVX", "opcodes": [ "C4", "03", "05", "4B" ], "type": "vex_rm_imm_to_reg" },
+        "Vblendvps": { "feature": "AVX", "opcodes": [ "C4", "03", "05", "4A" ], "type": "vex_rm_imm_to_reg" }
       },
       "args": [
         { "class": "YmmReg", "usage": "use_def" },
         { "class": "YmmReg", "usage": "use" },
-        { "class": "YmmReg/VecMem128", "usage": "use" },
+        { "class": "YmmReg/VecMem256", "usage": "use" },
         { "class": "YmmReg", "usage": "use" }
+      ]
+    },
+    {
+      "encodings": {
+        "Vpblendw": { "feature": "AVX", "opcodes": [ "C4", "03", "01", "0E" ], "type": "vex_rm_imm_to_reg" }
+      },
+      "args": [
+        { "class": "XmmReg", "usage": "def" },
+        { "class": "XmmReg", "usage": "use" },
+        { "class": "XmmReg/VecMem128", "usage": "use" },
+        { "class": "Imm8" }
+      ]
+    },
+    {
+      "encodings": {
+        "Vpblendw": { "feature": "AVX", "opcodes": [ "C4", "03", "05", "0E" ] , "type": "vex_rm_imm_to_reg" }
+      },
+      "args": [
+        { "class": "YmmReg", "usage": "def" },
+        { "class": "YmmReg", "usage": "use" },
+        { "class": "YmmReg/VecMem256", "usage": "use" },
+        { "class": "Imm8" }
       ]
     },
     {
@@ -3664,7 +3800,7 @@
         "Vrsqrtps": { "feature": "AVX", "opcodes": [ "C4", "01", "04", "52" ] }
       },
       "args": [
-        { "class": "VecReg256", "usage": "use_def" },
+        { "class": "VecReg256", "usage": "def" },
         { "class": "VecReg256/VecMem256", "usage": "use" }
       ]
     },
