@@ -14,6 +14,9 @@ were never published.
 | [PROTOTYPE-REPORT.md](PROTOTYPE-REPORT.md) | The detailed chronological log of record: implementation, shims, build/test results, device measurement, blockers. |
 | [INTEGRATION-NOTES.md](INTEGRATION-NOTES.md) | Pre-port integration plan: revisions, staged slices, interface gaps, verification gates, compatibility shims. |
 | [frozen-ab-protocol.md](frozen-ab-protocol.md) | The preregistered frozen A/B protocol (AMENDED v2): controls, sample floors, gates, and decision rules, unchanged during the run. |
+| [final-ab-plan.amendment-v1-2026-12-14.md](final-ab-plan.amendment-v1-2026-12-14.md) | Amendment v1: whole-region DC ZVA bail plan (built, launched clean, fresh battle engagement failed; superseded by v2). |
+| [final-ab-plan.amendment-v2-2026-12-14.md](final-ab-plan.amendment-v2-2026-12-14.md) | Amendment v2: native DC ZVA lowering plan (the candidate that ran the frozen A/B). |
+| [ab-collation-final.md](ab-collation-final.md) | Final A/B collation: per-window metrics and the section 4 gate evaluation (FAIL / NO-CLAIM). |
 
 **Outcome in one line:** frozen A/B executed in full after all
 preconditions passed — **GATE FAIL / NO-CLAIM** (candidate pooled
