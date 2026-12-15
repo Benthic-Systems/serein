@@ -46,6 +46,9 @@ Part 1.5 (Serein/Android 11) is **closed**. The follow-on Digitalis work
 — tracked as ZEROSAIL Part 2, an own Android 17 emulator effort — lives
 in [Benthic-Systems/ZEROSAIL](https://github.com/Benthic-Systems/ZEROSAIL).
 Raw evidence (logcat captures, AVD data, game files) was never published
-and is not in this repository. An upstream PR lifting just the DC ZVA
-differential slice remains possible future work; it first needs
-hunk-level separation from the optimizer integration commit.
+and is not in this repository. The DC ZVA regression-test slice (test
+files plus CMake registration, no behavior change) is proposed upstream
+in [niizam/serein#1](https://github.com/niizam/serein/pull/1) from branch
+`dc-zva-smoke` (single commit on upstream `62612ea`); see
+[`docs/research/dc-zva-upstream-slice.md`](docs/research/dc-zva-upstream-slice.md).
+The heavy-tier fix and differential remain fork-only.
