@@ -76,6 +76,15 @@ class LiteTranslator {
   // translated in this region. With a plan, the region starts by loading
   // the plan's registers and branches back to the start keep them.
   void BeginRegion(GuestAddr start, GuestAddr end, const LoopPlan* plan);
+  // Two-gear hotness counter (runtime/translator.cc): when set before
+  // BeginRegion, the region entry increments *counter_location and, past
+  // threshold, calls the counter-threshold entry so the dispatcher can gear
+  // this region up to the heavy tier. Emitted before the loop head, so it
+  // counts region entries, not in-region loop iterations.
+  void SetEntryCounter(uint32_t* counter_location, uint32_t threshold) {
+    entry_counter_ = counter_location;
+    entry_counter_threshold_ = threshold;
+  }
   // What this translation saw at branches back to the region start.
   const LoopPlan& recorded_loop_plan() const { return recorded_plan_; }
 
@@ -278,6 +287,8 @@ class LiteTranslator {
   void EmitExitTo(GuestAddr target, const RegCache& cache);
 
   Assembler as_;
+  uint32_t* entry_counter_ = nullptr;  // two-gear entry counter (SetEntryCounter)
+  uint32_t entry_counter_threshold_ = 0;
   GuestAddr region_start_ = 0;
   GuestAddr region_limit_ = 0;  // first address not translated here
   int insn_index_ = -1;  // of the current instruction in the region

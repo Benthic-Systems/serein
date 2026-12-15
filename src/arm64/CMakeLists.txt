@@ -158,6 +158,323 @@ target_link_libraries(bb_lite_translator_arm64 PUBLIC
   bb_decoder_arm64 bb_interpreter_arm64 bb_code_gen_lib_arm64 bp_libberberis_assembler
   bp_libberberis_assembler_headers bp_libberberis_guest_state_arm64 bp_libberberis_base)
 
+# ---- heavy optimizer: Digitalis ARM64 -> x86-64 optimizing tier (tier 2) ----
+# Ported from DigitalisX64/platform_frameworks_libs_binary_translation
+# (android16 a9749e0, Apache-2.0; see INTEGRATION-NOTES.md): the SSA MachineIR
+# frontend (heavy_optimizer/), the AOSP decoder it consumes
+# (heavy_optimizer/decoder_include/), and the x86_64 backend it lowers through
+# (third_party/digitalis_backend/). The decoder/backend include dirs are
+# PRIVATE and listed first, so this target sees Digitalis's headers while
+# every other target keeps Serein's. Selected at run time by
+# BERBERIS_TRANSLATION_MODE=two-gear (runtime/translator.cc); the lite tier
+# above is the fallback and the default.
+set(BB_DIGITALIS_BACKEND ${CMAKE_SOURCE_DIR}/third_party/digitalis_backend)
+set(BB_DIGITALIS_GEN_TOOLS ${BB_DIGITALIS_BACKEND}/gen_tools)
+add_library(bb_heavy_optimizer_arm64 STATIC
+  heavy_optimizer/frontend.cc
+  heavy_optimizer/heavy_optimize_region.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/code.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/code_debug.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/code_emit.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/code_gen.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/context_liveness_analyzer.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/insn_folding.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/liveness_analyzer.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/local_guest_context_optimizer.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/loop_guest_context_optimizer.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/machine_ir_analysis.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/machine_ir_check.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/machine_ir_opt.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/machine_ir_test_corpus.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/place_blocks_before_branch_targets.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/read_flags_optimizer.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/remove_nop_reg_moves.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/rename_copy_uses.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/rename_vregs.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/use_lea_for_copied_adds.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/use_vex_three_operand_forms.cc
+  ${BB_DIGITALIS_BACKEND}/common/lifetime_analysis.cc
+  ${BB_DIGITALIS_BACKEND}/common/machine_ir_debug.cc
+  ${BB_DIGITALIS_BACKEND}/common/machine_ir_opt.cc
+  ${BB_DIGITALIS_BACKEND}/common/reg_alloc.cc)
+target_include_directories(bb_heavy_optimizer_arm64
+  PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/heavy_optimizer/include
+  PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/heavy_optimizer/decoder_include
+          ${BB_DIGITALIS_BACKEND}/include
+          ${CMAKE_CURRENT_SOURCE_DIR}/heavy_optimizer)
+target_link_libraries(bb_heavy_optimizer_arm64 PUBLIC
+  bp_libberberis_assembler bp_libberberis_assembler_headers bp_libberberis_base
+  bp_libberberis_guest_state_arm64 bp_libberberis_code_gen_lib_headers
+  bp_libberberis_calling_conventions_headers bp_libberberis_instrument_headers
+  bp_libberberis_kernel_api_headers bp_libberberis_runtime_primitives_headers
+  bb_runtime_primitives_arm64 bb_code_gen_lib_arm64)
+# Digitalis's generated MachineIR emitters reference the code-gen helpers and
+# the constants-pool Const<32>/Const<64>::kValue definitions. The ARM64 guest
+# must use the arm64 code-gen helpers (LR = x[30], ARM64 ThreadState offsets)
+# and compile constants_pool.cc directly on BOTH host and device. Linking the
+# riscv64 host code-gen library here duplicated those helpers with incompatible
+# ABI (RA = x1, riscv64 offsets), letting the riscv64 variant win at link time
+# and corrupting arm64_guest_abi; bb_code_gen_lib_arm64 (linked above) supplies
+# the helpers deterministically instead.
+target_include_directories(bb_heavy_optimizer_arm64 PRIVATE
+  ${CMAKE_SOURCE_DIR}/third_party/berberis/code_gen_lib/arm64_to_all/include)
+target_sources(bb_heavy_optimizer_arm64 PRIVATE
+  ${CMAKE_SOURCE_DIR}/third_party/berberis/intrinsics/riscv64_to_x86_64/constants_pool.cc)
+
+# Digitalis backend MachineIR headers/sources, generated from its own
+# lir_instructions.json (roughly twice the vendored one; the frontend and
+# backend use opcodes it lacks). Mirrors the vendored backend genrules,
+# with Digitalis's gen_lir.py/gen_lir_lib.py and json inputs.
+set(BB_DIGITALIS_GEN ${CMAKE_BINARY_DIR}/gen/digitalis_backend_machine_ir)
+set(BB_DIGITALIS_GEN_SRC ${CMAKE_BINARY_DIR}/gen/digitalis_backend_machine_ir_sources)
+set(BB_DIGITALIS_LIR_INPUTS
+  ${BB_DIGITALIS_BACKEND}/x86_64/lir_instructions.json
+  ${BB_DIGITALIS_BACKEND}/intrinsics/machine_ir_intrinsic_binding.json
+  ${BB_DIGITALIS_BACKEND}/intrinsics/arm64_to_x86_64/machine_ir_intrinsic_binding.json
+  ${CMAKE_SOURCE_DIR}/third_party/berberis/assembler/instructions/insn_def_x86.json
+  ${CMAKE_SOURCE_DIR}/third_party/berberis/assembler/instructions/insn_def_x86_64.json
+  ${BB_DIGITALIS_BACKEND}/intrinsics/all_to_x86_32_or_x86_64/macro_def.json
+  ${BB_DIGITALIS_BACKEND}/intrinsics/all_to_x86_64/macro_def.json
+  ${BB_DIGITALIS_BACKEND}/intrinsics/macro_def.json)
+add_custom_command(
+  OUTPUT ${BB_DIGITALIS_GEN}/insn-inl_x86_64.h
+         ${BB_DIGITALIS_GEN}/machine_info_x86_64-inl.h
+         ${BB_DIGITALIS_GEN}/machine_opcode_x86_64-inl.h
+         ${BB_DIGITALIS_GEN}/gen_machine_ir_x86_64-inl.h
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${BB_DIGITALIS_GEN}
+  COMMAND ${CMAKE_COMMAND} -E env
+    "PYTHONPATH=${BB_DIGITALIS_GEN_TOOLS}:${BB_DIGITALIS_BACKEND}"
+    ${Python3_EXECUTABLE} -B ${BB_DIGITALIS_BACKEND}/gen_lir.py --headers
+    ${BB_DIGITALIS_GEN}/insn-inl_x86_64.h
+    ${BB_DIGITALIS_GEN}/machine_info_x86_64-inl.h
+    ${BB_DIGITALIS_GEN}/machine_opcode_x86_64-inl.h
+    ${BB_DIGITALIS_GEN}/gen_machine_ir_x86_64-inl.h
+    ${BB_DIGITALIS_LIR_INPUTS}
+  DEPENDS ${BB_DIGITALIS_BACKEND}/gen_lir.py
+          ${BB_DIGITALIS_BACKEND}/gen_lir_lib.py
+          ${BB_DIGITALIS_LIR_INPUTS}
+  COMMENT "gen digitalis backend machine-ir headers")
+add_custom_command(
+  OUTPUT ${BB_DIGITALIS_GEN_SRC}/gen_code_emit_x86_64.cc
+         ${BB_DIGITALIS_GEN_SRC}/gen_code_debug_x86_64.cc
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${BB_DIGITALIS_GEN_SRC}
+  COMMAND ${CMAKE_COMMAND} -E env
+    "PYTHONPATH=${BB_DIGITALIS_GEN_TOOLS}:${BB_DIGITALIS_BACKEND}"
+    ${Python3_EXECUTABLE} -B ${BB_DIGITALIS_BACKEND}/gen_lir.py --sources
+    ${BB_DIGITALIS_GEN_SRC}/gen_code_emit_x86_64.cc
+    ${BB_DIGITALIS_GEN_SRC}/gen_code_debug_x86_64.cc
+    ${BB_DIGITALIS_LIR_INPUTS}
+  # Additive shim: keep concrete MachineInsn classes in their own namespace
+  # (their names collide with the DeviceInsnInfo tag templates).
+  COMMAND ${Python3_EXECUTABLE} -B ${BB_DIGITALIS_GEN_TOOLS}/patch_generated_sources.py
+    ${BB_DIGITALIS_GEN_SRC}/gen_code_emit_x86_64.cc
+    ${BB_DIGITALIS_GEN_SRC}/gen_code_debug_x86_64.cc
+  DEPENDS ${BB_DIGITALIS_BACKEND}/gen_lir.py
+          ${BB_DIGITALIS_BACKEND}/gen_lir_lib.py
+          ${BB_DIGITALIS_GEN_TOOLS}/patch_generated_sources.py
+          ${BB_DIGITALIS_LIR_INPUTS}
+  COMMENT "gen digitalis backend machine-ir sources")
+add_custom_target(bb_digitalis_backend_gen DEPENDS
+  ${BB_DIGITALIS_GEN}/insn-inl_x86_64.h
+  ${BB_DIGITALIS_GEN}/machine_info_x86_64-inl.h
+  ${BB_DIGITALIS_GEN}/machine_opcode_x86_64-inl.h
+  ${BB_DIGITALIS_GEN}/gen_machine_ir_x86_64-inl.h
+  ${BB_DIGITALIS_GEN_SRC}/gen_code_emit_x86_64.cc
+  ${BB_DIGITALIS_GEN_SRC}/gen_code_debug_x86_64.cc)
+target_include_directories(bb_heavy_optimizer_arm64 PRIVATE ${BB_DIGITALIS_GEN})
+target_sources(bb_heavy_optimizer_arm64 PRIVATE
+  ${BB_DIGITALIS_GEN_SRC}/gen_code_emit_x86_64.cc
+  ${BB_DIGITALIS_GEN_SRC}/gen_code_debug_x86_64.cc
+  ${BB_DIGITALIS_BACKEND}/x86_64/code_gen_lib_shim.cc)
+add_dependencies(bb_heavy_optimizer_arm64 bb_digitalis_backend_gen)
+
+# Digitalis assembler + device_arch_info generated headers. The Digitalis
+# backend headers include berberis/device_arch_info/x86_64/device_arch_info.h,
+# which needs its generated inl files and Digitalis's renamed assembler
+# headers (berberis/assembler/x86_64.h + x86_32_or_x86_64.h, copied into
+# third_party/digitalis_backend/include/). Commands mirror upstream
+# assembler/Android.bp and device_arch_info/Android.bp genrules.
+set(BB_DIGITALIS_GEN_ASM ${CMAKE_BINARY_DIR}/gen/digitalis_assembler)
+set(BB_DIGITALIS_GEN_DAI ${CMAKE_BINARY_DIR}/gen/digitalis_device_arch_info)
+set(BB_DIGITALIS_GEN_TOOLS ${BB_DIGITALIS_BACKEND}/gen_tools)
+set(BB_DIGITALIS_INSN_DEFS
+  ${CMAKE_SOURCE_DIR}/third_party/berberis/assembler/instructions/insn_def_x86.json
+  ${CMAKE_SOURCE_DIR}/third_party/berberis/assembler/instructions/insn_def_x86_64.json)
+add_custom_command(
+  OUTPUT ${BB_DIGITALIS_GEN_ASM}/berberis/assembler/gen_assembler_x86_32_or_x86_64-inl.h
+         ${BB_DIGITALIS_GEN_ASM}/berberis/assembler/gen_assembler_x86_64-inl.h
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${BB_DIGITALIS_GEN_ASM}/berberis/assembler
+  COMMAND ${CMAKE_COMMAND} -E env "PYTHONPATH=${BB_DIGITALIS_GEN_TOOLS}"
+    ${Python3_EXECUTABLE} -B ${BB_DIGITALIS_GEN_TOOLS}/gen_asm.py --binary-assembler
+    ${BB_DIGITALIS_GEN_ASM}/berberis/assembler/gen_assembler_x86_32_or_x86_64-inl.h
+    ${BB_DIGITALIS_GEN_ASM}/berberis/assembler/gen_assembler_x86_64-inl.h
+    ${BB_DIGITALIS_INSN_DEFS}
+  DEPENDS ${BB_DIGITALIS_GEN_TOOLS}/gen_asm.py
+          ${BB_DIGITALIS_GEN_TOOLS}/asm_defs.py
+          ${BB_DIGITALIS_INSN_DEFS}
+  COMMENT "gen digitalis assembler headers")
+add_custom_command(
+  OUTPUT ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/x86_32_or_x86_64/device_insn_info-inl.h
+         ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/x86_64/device_insn_info-inl.h
+         ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/all_to_x86_32_or_x86_64/device_insn_info-inl.h
+         ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/all_to_x86_64/device_insn_info-inl.h
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/x86_32_or_x86_64
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/x86_64
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/all_to_x86_32_or_x86_64
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/all_to_x86_64
+  COMMAND ${CMAKE_COMMAND} -E env "PYTHONPATH=${BB_DIGITALIS_GEN_TOOLS}"
+    ${Python3_EXECUTABLE} -B ${BB_DIGITALIS_GEN_TOOLS}/gen_device_insn_info.py
+    ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/x86_32_or_x86_64/device_insn_info-inl.h
+    ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/x86_64/device_insn_info-inl.h
+    ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/all_to_x86_32_or_x86_64/device_insn_info-inl.h
+    ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/all_to_x86_64/device_insn_info-inl.h
+    ${BB_DIGITALIS_INSN_DEFS}
+    ${BB_DIGITALIS_BACKEND}/intrinsics/all_to_x86_32_or_x86_64/macro_def.json
+    ${BB_DIGITALIS_BACKEND}/intrinsics/all_to_x86_64/macro_def.json
+  DEPENDS ${BB_DIGITALIS_GEN_TOOLS}/gen_device_insn_info.py
+          ${BB_DIGITALIS_GEN_TOOLS}/gen_device_insn_info_lib.py
+          ${BB_DIGITALIS_GEN_TOOLS}/asm_defs.py
+          ${BB_DIGITALIS_INSN_DEFS}
+          ${BB_DIGITALIS_BACKEND}/intrinsics/all_to_x86_32_or_x86_64/macro_def.json
+          ${BB_DIGITALIS_BACKEND}/intrinsics/all_to_x86_64/macro_def.json
+  COMMENT "gen digitalis device_insn_info headers")
+add_custom_command(
+  OUTPUT ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/x86_64/machine_reg_class-inl.h
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/x86_64
+  COMMAND ${CMAKE_COMMAND} -E env "PYTHONPATH=${BB_DIGITALIS_GEN_TOOLS}"
+    ${Python3_EXECUTABLE} -B ${BB_DIGITALIS_GEN_TOOLS}/gen_reg_class.py
+    ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/x86_64/machine_reg_class-inl.h
+    ${BB_DIGITALIS_BACKEND}/device_arch_info/x86_64/reg_class_def.json
+  DEPENDS ${BB_DIGITALIS_GEN_TOOLS}/gen_reg_class.py
+          ${BB_DIGITALIS_GEN_TOOLS}/gen_reg_class_lib.py
+          ${BB_DIGITALIS_BACKEND}/device_arch_info/x86_64/reg_class_def.json
+  COMMENT "gen digitalis reg_class header")
+add_custom_target(bb_digitalis_gen2 DEPENDS
+  ${BB_DIGITALIS_GEN_ASM}/berberis/assembler/gen_assembler_x86_32_or_x86_64-inl.h
+  ${BB_DIGITALIS_GEN_ASM}/berberis/assembler/gen_assembler_x86_64-inl.h
+  ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/x86_32_or_x86_64/device_insn_info-inl.h
+  ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/x86_64/device_insn_info-inl.h
+  ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/all_to_x86_32_or_x86_64/device_insn_info-inl.h
+  ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/all_to_x86_64/device_insn_info-inl.h
+  ${BB_DIGITALIS_GEN_DAI}/berberis/device_arch_info/x86_64/machine_reg_class-inl.h)
+target_include_directories(bb_heavy_optimizer_arm64 PRIVATE
+  ${BB_DIGITALIS_GEN_ASM} ${BB_DIGITALIS_GEN_DAI})
+add_dependencies(bb_heavy_optimizer_arm64 bb_digitalis_gen2)
+
+# Digitalis intrinsics generated headers (macro_assembler interface + public
+# headers), private to this target: the vendored riscv64 headers target
+# generates older variants that lack e.g. MacroAssembler::Assemblers.
+# Commands mirror upstream intrinsics/Android.bp genrules
+# (libberberis_macro_assembler_gen_headers_riscv64_to_x86_64 and
+# libberberis_intrinsics_gen_public_headers_riscv64_to_x86_64).
+set(BB_DIGITALIS_GEN_MACRO ${CMAKE_BINARY_DIR}/gen/digitalis_macro_assembler)
+set(BB_DIGITALIS_GEN_INTR ${CMAKE_BINARY_DIR}/gen/digitalis_intrinsics_public)
+set(BB_DIGITALIS_MACRO_DEFS
+  ${BB_DIGITALIS_BACKEND}/intrinsics/all_to_x86_32_or_x86_64/macro_def.json
+  ${BB_DIGITALIS_BACKEND}/intrinsics/all_to_x86_64/macro_def.json
+  ${BB_DIGITALIS_BACKEND}/intrinsics/macro_def.json)
+add_custom_command(
+  OUTPUT ${BB_DIGITALIS_GEN_MACRO}/berberis/intrinsics/all_to_x86_32_or_x86_64/macro_assembler_interface-inl.h
+         ${BB_DIGITALIS_GEN_MACRO}/berberis/intrinsics/all_to_x86_64/macro_assembler_interface-inl.h
+         ${BB_DIGITALIS_GEN_MACRO}/berberis/intrinsics/riscv64_to_x86_64/macro_assembler_interface-inl.h
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${BB_DIGITALIS_GEN_MACRO}/berberis/intrinsics/all_to_x86_32_or_x86_64
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${BB_DIGITALIS_GEN_MACRO}/berberis/intrinsics/all_to_x86_64
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${BB_DIGITALIS_GEN_MACRO}/berberis/intrinsics/riscv64_to_x86_64
+  COMMAND ${CMAKE_COMMAND} -E env "PYTHONPATH=${BB_DIGITALIS_GEN_TOOLS}"
+    ${Python3_EXECUTABLE} -B ${BB_DIGITALIS_GEN_TOOLS}/gen_asm.py --binary-assembler
+    ${BB_DIGITALIS_GEN_MACRO}/berberis/intrinsics/all_to_x86_32_or_x86_64/macro_assembler_interface-inl.h
+    ${BB_DIGITALIS_GEN_MACRO}/berberis/intrinsics/all_to_x86_64/macro_assembler_interface-inl.h
+    ${BB_DIGITALIS_GEN_MACRO}/berberis/intrinsics/riscv64_to_x86_64/macro_assembler_interface-inl.h
+    ${BB_DIGITALIS_MACRO_DEFS}
+  DEPENDS ${BB_DIGITALIS_GEN_TOOLS}/gen_asm.py
+          ${BB_DIGITALIS_GEN_TOOLS}/asm_defs.py
+          ${BB_DIGITALIS_MACRO_DEFS}
+  COMMENT "gen digitalis macro_assembler interface headers")
+add_custom_command(
+  OUTPUT ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/intrinsics-inl.h
+         ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/intrinsics_process_bindings-inl.h
+         ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/interpreter_intrinsics_hooks-inl.h
+         ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/translator_intrinsics_hooks-inl.h
+         ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/demultiplexer_intrinsics_hooks-inl.h
+         ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/mock_semantics_listener_intrinsics_hooks-inl.h
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics
+  COMMAND ${CMAKE_COMMAND} -E env "PYTHONPATH=${BB_DIGITALIS_GEN_TOOLS}"
+    ${Python3_EXECUTABLE} -B ${BB_DIGITALIS_GEN_TOOLS}/gen_intrinsics.py --public_headers
+    ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/intrinsics-inl.h
+    ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/intrinsics_process_bindings-inl.h
+    ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/interpreter_intrinsics_hooks-inl.h
+    ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/translator_intrinsics_hooks-inl.h
+    ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/demultiplexer_intrinsics_hooks-inl.h
+    ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/mock_semantics_listener_intrinsics_hooks-inl.h
+    ${BB_DIGITALIS_BACKEND}/intrinsics/riscv64_to_all/intrinsic_def.json
+    ${BB_DIGITALIS_BACKEND}/intrinsics/machine_ir_intrinsic_binding.json
+    ${BB_DIGITALIS_INSN_DEFS}
+    ${BB_DIGITALIS_MACRO_DEFS}
+  DEPENDS ${BB_DIGITALIS_GEN_TOOLS}/gen_intrinsics.py
+          ${BB_DIGITALIS_GEN_TOOLS}/asm_defs.py
+          ${BB_DIGITALIS_BACKEND}/intrinsics/riscv64_to_all/intrinsic_def.json
+          ${BB_DIGITALIS_BACKEND}/intrinsics/machine_ir_intrinsic_binding.json
+          ${BB_DIGITALIS_INSN_DEFS}
+          ${BB_DIGITALIS_MACRO_DEFS}
+  COMMENT "gen digitalis intrinsics public headers")
+add_custom_target(bb_digitalis_gen3 DEPENDS
+  ${BB_DIGITALIS_GEN_MACRO}/berberis/intrinsics/all_to_x86_32_or_x86_64/macro_assembler_interface-inl.h
+  ${BB_DIGITALIS_GEN_MACRO}/berberis/intrinsics/all_to_x86_64/macro_assembler_interface-inl.h
+  ${BB_DIGITALIS_GEN_MACRO}/berberis/intrinsics/riscv64_to_x86_64/macro_assembler_interface-inl.h
+  ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/intrinsics-inl.h
+  ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/intrinsics_process_bindings-inl.h
+  ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/interpreter_intrinsics_hooks-inl.h
+  ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/translator_intrinsics_hooks-inl.h
+  ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/demultiplexer_intrinsics_hooks-inl.h
+  ${BB_DIGITALIS_GEN_INTR}/berberis/intrinsics/mock_semantics_listener_intrinsics_hooks-inl.h)
+target_include_directories(bb_heavy_optimizer_arm64 PRIVATE
+  ${BB_DIGITALIS_GEN_MACRO} ${BB_DIGITALIS_GEN_INTR})
+add_dependencies(bb_heavy_optimizer_arm64 bb_digitalis_gen3)
+
+# Digitalis intrinsics.h is vendored at
+# third_party/digitalis_backend/include/berberis/intrinsics/intrinsics.h
+# (generated once by Digitalis's host tool). The overlay include dir above
+# precedes the vendored gen_inline dir, so that copy wins on the host and on
+# Android; no host tool is needed at configure/build time.
+
+if(ANDROID)
+  # Device flavour: cmake/generated/android_x86_64.cmake defines no
+  # bp_libberberis_intrinsics_riscv64_headers target (that header target is
+  # host-only and pulls a host emitter that cannot run under the NDK). Supply
+  # the vendored include dirs directly so the Digitalis heavy tier finds
+  # berberis/intrinsics/* headers on device. The vendored generated
+  # intrinsics.h is committed in the overlay; no host gen tool is needed.
+  target_include_directories(bb_heavy_optimizer_arm64 PRIVATE
+    ${CMAKE_SOURCE_DIR}/third_party/berberis/intrinsics/riscv64_to_all/include
+    ${CMAKE_SOURCE_DIR}/third_party/berberis/intrinsics/riscv64_to_x86_64/include
+    ${CMAKE_SOURCE_DIR}/third_party/berberis/intrinsics/include
+    ${CMAKE_SOURCE_DIR}/third_party/berberis/intrinsics/all_to_x86_32_or_x86_64/include
+    ${CMAKE_BINARY_DIR}/gen/libberberis_intrinsics_gen_public_headers_riscv64_to_x86_64
+    ${CMAKE_BINARY_DIR}/gen/libberberis_verifier_assembler_gen_headers_x86_32
+    ${CMAKE_BINARY_DIR}/gen/libberberis_verifier_assembler_gen_headers_x86_64)
+  # Code-gen helpers are NOT compiled here -- the vendored Digitalis
+  # code_gen_lib_shim.cc resolves them from the existing bb_code_gen_lib_arm64
+  # target (now linked directly by bb_heavy_optimizer_arm64), which defines
+  # EmitIndirectDispatch / EmitExitGeneratedCode / GenTrampolineAdaptor.
+  # constants_pool.cc and the arm64_to_all code_gen_lib include dir are added
+  # unconditionally above so host and device share the same ARM64-correct setup.
+endif()
+
+if(NOT ANDROID)
+  # Shared host intrinsic emitter headers (macro_assembler et al.), as
+  # Digitalis's heavy_optimizer/arm64/Android.bp reuses the riscv64 set. The
+  # Android flavour defines no such target yet; see INTEGRATION-NOTES.md.
+  target_link_libraries(bb_heavy_optimizer_arm64 PUBLIC
+    bp_libberberis_intrinsics_riscv64_headers)
+  # The generated macro-assembler interface header is not exported by the
+  # headers target above (the vendored backend reaches it through its own
+  # deps); add its gen dir and depend on its generator explicitly.
+  target_include_directories(bb_heavy_optimizer_arm64 PRIVATE
+    ${CMAKE_BINARY_DIR}/gen/libberberis_macro_assembler_gen_headers_riscv64_to_x86_64)
+  add_dependencies(bb_heavy_optimizer_arm64
+    bp_libberberis_macro_assembler_gen_headers_riscv64_to_x86_64)
+endif()
+
 # ---- runtime: dispatcher, guest calls, translator front end ----
 # Ours: RunGuestCall, translator front end, InitGuestArch, intrinsics state.
 # Upstream: the guest-agnostic libberberis_runtime (ExecuteGuest, InitBerberis)
@@ -171,7 +488,8 @@ add_library(bb_runtime_arm64 STATIC
   ${BB}/runtime/runtime_library_x86_64.cc)
 target_link_libraries(bb_runtime_arm64 PUBLIC
   bp_libberberis_runtime bp_libberberis_runtime_headers bb_interpreter_arm64
-  bb_lite_translator_arm64 bb_guest_os_primitives_arm64 bb_kernel_api_arm64 bb_runtime_primitives_arm64
+  bb_lite_translator_arm64 bb_heavy_optimizer_arm64
+  bb_guest_os_primitives_arm64 bb_kernel_api_arm64 bb_runtime_primitives_arm64
   bb_code_gen_lib_arm64 bp_libberberis_guest_abi_arm64
   bp_libberberis_calling_conventions_headers bp_libberberis_instrument_headers
   bp_libberberis_instrument bp_libberberis_assembler bp_libberberis_guest_state_arm64

@@ -17,9 +17,13 @@ std::tuple<bool, GuestAddr> TryLiteTranslateRegion(GuestAddr start_pc,
                                                    GuestAddr end_pc,
                                                    MachineCode* machine_code,
                                                    const LiteTranslator::LoopPlan* plan,
-                                                   LiteTranslator::LoopPlan* recorded) {
+                                                   LiteTranslator::LoopPlan* recorded,
+                                                   const LiteTranslateParams* params) {
   LiteTranslator translator(machine_code);
   Decoder<LiteTranslator> decoder(&translator);
+  if (params != nullptr && params->counter_location != nullptr) {
+    translator.SetEntryCounter(params->counter_location, params->counter_threshold);
+  }
   translator.BeginRegion(start_pc, end_pc, plan);
   GuestAddr pc = start_pc;
   for (int count = 0;; count++) {

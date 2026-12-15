@@ -105,6 +105,22 @@ void LiteTranslator::BeginRegion(GuestAddr start, GuestAddr end, const LoopPlan*
   region_start_ = start;
   region_limit_ = end;
   plan_ = plan;
+  if (entry_counter_ != nullptr) {
+    // Two-gear entry counter: count region entries; past the threshold, tail-
+    // branch (no callq - the handler is an END_GENERATED_CODE exit trampoline
+    // that unwinds RunGeneratedCode's frame) to the threshold entry, which
+    // gears this region up and re-dispatches. rax (insn_addr) is preserved by
+    // the counter block and synced by the trampoline. No guest state is cached
+    // yet and host flags are dead at region entry, so rcx is a free scratch.
+    // Racy by design, as profile counters may be; the gear-up lock serializes
+    // the rare threshold crossing.
+    *entry_counter_ = 0;
+    as_.Movq(as_.rcx, reinterpret_cast<int64_t>(entry_counter_));
+    as_.Addl({.base = as_.rcx}, 1);
+    as_.Cmpl({.base = as_.rcx}, entry_counter_threshold_);
+    as_.Jcc(Condition::kAbove,
+            reinterpret_cast<uintptr_t>(&berberis_entry_HandleLiteCounterThresholdReached));
+  }
   SetTbiIndex();
   if (plan != nullptr) {
     EmitCacheReload(plan->head);
