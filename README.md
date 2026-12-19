@@ -1,8 +1,16 @@
+# serein research fork
+
 > **This is the Benthic Systems research fork** (`Benthic-Systems/serein`,
 > branch `digitalis-opt`), not upstream. Start with **[FORK.md](FORK.md)**
 > for what we changed and why, and [`docs/research/`](docs/research/README.md)
 > for the full Part 1.5 research archive (including the frozen A/B verdict:
 > GATE FAIL / NO-CLAIM). The upstream README follows below, untouched.
+
+## Fork guide
+
+Read [FORK.md](FORK.md) for the fork's changes and [research documentation](docs/research/README.md) for the recorded results. The upstream instructions follow below.
+
+## Upstream README
 
 # serein
 
